@@ -46,7 +46,7 @@ import { haptics } from '@/lib/haptics';
 import { supabase } from '@/lib/supabase';
 import type { Service } from '@/lib/types';
 import { colors, motion, radius, spacing, springs } from '@/theme';
-import { calendarUrl, prepTips } from '@/lib/booking-extras';
+import { calendarUrl } from '@/lib/booking-extras';
 
 type Step = 'service' | 'time' | 'details' | 'done';
 const STEPS: Step[] = ['service', 'time', 'details'];
@@ -420,18 +420,6 @@ function Success({
             onPress={() => Linking.openURL(calendarUrl({ title: `${service.name} · ${businessName}`, start: slot, minutes: service.duration_min, location: address }))}
           />
         </Row>
-        {prepTips(service.name).length > 0 ? (
-          <View style={styles.tips}>
-            <Txt label variant="tiny">
-              לפני שמגיעים
-            </Txt>
-            {prepTips(service.name).map((t) => (
-              <Txt key={t} variant="small">
-                · {t}
-              </Txt>
-            ))}
-          </View>
-        ) : null}
         <RemindersCard compact />
         <Button title="סיום" onPress={() => router.replace('/home')} />
         <Button title="התורים שלי" variant="secondary" onPress={() => router.replace('/appointments')} />
@@ -454,7 +442,6 @@ const styles = StyleSheet.create({
   segment: { flex: 1, height: 3, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' },
   segmentFill: { flex: 1, backgroundColor: colors.text, transformOrigin: 'right' },
   list: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  tips: { gap: spacing.xs, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   serviceRow: {
     flexDirection: 'row',
     alignItems: 'center',

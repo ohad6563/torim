@@ -10,15 +10,19 @@ export type LegalSection = { title: string; body: string };
 /** Shared layout for the public legal pages (terms, accessibility, support). */
 export function LegalPage({
   intro,
+  header,
   sections,
   links = [],
 }: {
   intro?: string;
+  /** Content shown above the sections (e.g. contact buttons). */
+  header?: React.ReactNode;
   sections: LegalSection[];
   links?: { label: string; href: Href }[];
 }) {
   return (
     <Screen>
+      {header}
       <Txt variant="small" muted>
         עודכן לאחרונה: {LEGAL_UPDATED}
       </Txt>

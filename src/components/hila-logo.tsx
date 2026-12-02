@@ -29,7 +29,7 @@ export function HilaLogo({
       tintColor={color}
       contentFit="contain"
       style={[{ width, height: width / ratio }, style]}
-      accessibilityLabel="הילה שפירו – אמנית גבות"
+      accessibilityLabel="הילה שפירא – אמנית גבות"
       accessible
     />
   );

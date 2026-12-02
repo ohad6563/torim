@@ -25,7 +25,7 @@ export const STUDIO = {
 
 /** What the studio stands for, shown on home when the studio hasn't written its own description. */
 export const STUDIO_PROMISE =
-  'כל גבה מתחילה במיפוי לפי מבנה הפנים שלך, כדי שהתוצאה תהיה טבעית, מדויקת ושלך.';
+  'תוצאה טבעית, מדויקת ושלך.';
 
 /** One line with the operator's legal identity, for the legal pages. */
 export function operatorLine() {

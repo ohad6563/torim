@@ -8,7 +8,7 @@ import { motion, spacing } from '@/theme';
 export const STUDIO_NAME = process.env.EXPO_PUBLIC_STUDIO_NAME || "Hila's Eyebrows";
 
 /** Brand header of the sign-in and sign-up screens. */
-export function AuthHero({ subtitle, compact, onDark }: { subtitle: string; compact?: boolean; onDark?: boolean }) {
+export function AuthHero({ subtitle, compact, onDark }: { subtitle?: string; compact?: boolean; onDark?: boolean }) {
   return (
     <View style={[styles.hero, compact && styles.compact]}>
       {onDark ? (
@@ -26,11 +26,13 @@ export function AuthHero({ subtitle, compact, onDark }: { subtitle: string; comp
           </Txt>
         </Animated.View>
       )}
+      {subtitle ? (
       <Animated.View entering={FadeInDown.delay(200).duration(motion.slow).easing(Easing.bezier(...motion.curve))}>
-        <Txt variant={onDark ? 'h2' : 'body'} weight={onDark ? 'light' : undefined} muted={!onDark} center color={onDark ? '#FFFFFF' : undefined}>
-          {subtitle}
-        </Txt>
-      </Animated.View>
+          <Txt variant={onDark ? 'h2' : 'body'} weight={onDark ? 'light' : undefined} muted={!onDark} center color={onDark ? '#FFFFFF' : undefined}>
+            {subtitle}
+          </Txt>
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
