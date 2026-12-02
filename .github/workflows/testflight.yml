@@ -31,5 +31,9 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
       - run: npx tsc --noEmit
-      - name: Build on EAS and submit to TestFlight
-        run: eas build -p ios --profile production --auto-submit --non-interactive --wait
+      # Wait for the build only. The App Store upload then runs on EAS (the free tier can
+      # queue it for over an hour), so the job doesn't sit idle on GitHub minutes.
+      - name: Build on EAS
+        run: eas build -p ios --profile production --non-interactive --wait
+      - name: Queue the upload to TestFlight
+        run: eas submit -p ios --profile production --latest --non-interactive --no-wait
