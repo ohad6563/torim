@@ -34,7 +34,7 @@ Then replace the contents of `gh-pages` with `dist/` (for example through a `git
 
 ## Architecture
 
-**The database holds the business logic.** `supabase/migrations/0001`–`0007` are applied by hand in the Supabase SQL Editor; there is no CLI linkage.
+**The database holds the business logic.** `supabase/migrations/0001`–`0008` are applied by hand in the Supabase SQL Editor; there is no CLI linkage.
 - Every table has RLS, and most writes go through `SECURITY DEFINER` RPCs that check rules server-side:
   - `get_available_slots`
   - `book_appointment` (requires a profile phone, max 3 upcoming bookings, no overlap)
@@ -71,6 +71,10 @@ Then replace the contents of `gh-pages` with `dist/` (for example through a `git
 - `app.config.js` adds `EXPO_BASE_URL` for the web sub-path.
 - Do not change `bundleIdentifier`, `scheme` (`hilabrows`) or the business slug without coordinating.
 
+## Cancellation policy (0008)
+
+- More than 24h before: free move (any day) or cancel. 24h–2h: cancel costs 50% (`late_cancel = true`, shown to the studio), or move to another time the same day. Under 2h: cancel costs 50%, no move. Enforced in `cancel_appointment_with_policy` / `reschedule_appointment_by_token`; UI in `src/app/a/[token].tsx`.
+
 ## UI conventions
 
 - The studio owner is הילה שפירא (Hebrew spelling ends with א; the logo's English is "Hila Shapiro"). App name: "Hila's Eyebrows". Instagram: hilas.eyebrows.
@@ -97,7 +101,6 @@ Then replace the contents of `gh-pages` with `dist/` (for example through a `git
 Ask before assuming any of these; update this list when one is resolved.
 
 - **Hila's admin email:** pending (owner is checking with Hila). Once known: `insert into reserved_admin_emails (email, business_slug) values ('<email>', 'hila-brows');` in the Supabase SQL Editor (account must sign in with Google/Apple).
-- **Cancellation / no-show policy:** pending (owner is checking with Hila). Set `EXPO_PUBLIC_STUDIO_CANCEL_HOURS` (default 24) and `EXPO_PUBLIC_STUDIO_NO_SHOW_POLICY` in `.env`; shown in terms and support pages.
 - **Before store submission (not before):**
   - Legal details in `.env`: `EXPO_PUBLIC_STUDIO_LEGAL_NAME`, `_BUSINESS_ID`, `_ADDRESS`, `_EMAIL`, `_PHONE`.
   - Apple Developer account in Hila's/the studio's name (guideline 4.2.6), then enable the Apple provider in Supabase with client ID `com.hilabrows.app`.
