@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Hebrew-only (RTL) appointment-booking app for one brow studio, "הגבות של הילה" (slug `hila-brows`). It is built with Expo SDK 58, expo-router, React Compiler and Reanimated 4, with Supabase as the backend. The same code ships to iOS (TestFlight/App Store, bundle `com.hilabrows.app`) and to the web on GitHub Pages (https://ohad6563.github.io/torim). The owner prefers short replies in Hebrew.
+A Hebrew-only (RTL) appointment-booking app for one brow studio, "Hila's Eyebrows" (slug `hila-brows`). It is built with Expo SDK 58, expo-router, React Compiler and Reanimated 4, with Supabase as the backend. The same code ships to iOS (TestFlight/App Store, bundle `com.hilabrows.app`) and to the web on GitHub Pages (https://ohad6563.github.io/torim). The owner prefers short replies in Hebrew.
 
 ## Commands
 
@@ -28,7 +28,7 @@ cp dist/index.html dist/404.html && touch dist/.nojekyll
 Then replace the contents of `gh-pages` with `dist/` (for example through a `git worktree`) and push.
 
 **iOS build** (EAS project owned by `ohad6563s-team`):
-- Push to the `testflight` branch (`git push -f origin HEAD:testflight`) to trigger `.github/workflows/testflight.yml`, which runs `eas build --auto-submit` using the `EXPO_TOKEN` secret (verified working; the App Store Connect API key `5T26V6S36N` is assigned in EAS — it must not be revoked).
+- Push to the `testflight` branch (`git push -f origin HEAD:testflight`) to trigger `.github/workflows/testflight.yml`, which runs `eas build` then queues `eas submit` using the `EXPO_TOKEN` secret (verified working; the App Store Connect API key `5T26V6S36N` is assigned in EAS — it must not be revoked).
 - Alternatively, follow `docs/TESTFLIGHT_UPDATE.md` by hand.
 - Adding a native library requires a new build. JS-only changes still need a build too, because OTA updates are not set up.
 
@@ -95,6 +95,7 @@ Then replace the contents of `gh-pages` with `dist/` (for example through a `git
 
 - `docs/APP_STORE_HANDOFF.md`: the full store handoff (App Store Connect fields, privacy labels, test checklist).
 - `docs/TESTFLIGHT_UPDATE.md`: the minimal steps for a TestFlight update.
+- `docs/SESSION_HANDOFF.md`: decisions, preferences and history from the long first session — read it when the owner refers to earlier conversations.
 
 ## Open items (waiting on the owner)
 
