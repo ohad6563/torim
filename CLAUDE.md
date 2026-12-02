@@ -102,5 +102,5 @@ Ask before assuming any of these; update this list when one is resolved.
 
 - **Legal details:** owner = הילה שפירא, contact email hilaiphone1234@gmail.com (in `.env`); phone/address come from the business row. There is no business ID (עוסק) — intentionally left out.
 - **Publishing account:** the app is published from the brother's Apple Developer account (team 8A8K7CM855), not Hila's. Guideline 4.2.6 risk: explain in App Review notes that the developer builds it for the studio; App Transfer to Hila's account later is possible.
-- **Sign in with Apple:** must be enabled in Supabase (Authentication → Providers → Apple, Client IDs `com.hilabrows.app`) before store submission (guideline 4.8, since Google sign-in exists).
+- **Sign in with Apple:** enabled in Supabase (verified). The owner will test it on a device.
 - **Before store submission:** a lawyer's review of the terms / privacy texts.
