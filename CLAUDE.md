@@ -100,8 +100,7 @@ Then replace the contents of `gh-pages` with `dist/` (for example through a `git
 
 Ask before assuming any of these; update this list when one is resolved.
 
-- **Hila's admin email:** pending (owner is checking with Hila). Once known: `insert into reserved_admin_emails (email, business_slug) values ('<email>', 'hila-brows');` in the Supabase SQL Editor (account must sign in with Google/Apple).
-- **Before store submission (not before):**
-  - Legal details in `.env`: `EXPO_PUBLIC_STUDIO_LEGAL_NAME`, `_BUSINESS_ID`, `_ADDRESS`, `_EMAIL`, `_PHONE`.
-  - Apple Developer account in Hila's/the studio's name (guideline 4.2.6), then enable the Apple provider in Supabase with client ID `com.hilabrows.app`.
-  - A lawyer's review of the terms / privacy texts.
+- **Legal details:** owner = הילה שפירא, contact email hilaiphone1234@gmail.com (in `.env`); phone/address come from the business row. There is no business ID (עוסק) — intentionally left out.
+- **Publishing account:** the app is published from the brother's Apple Developer account (team 8A8K7CM855), not Hila's. Guideline 4.2.6 risk: explain in App Review notes that the developer builds it for the studio; App Transfer to Hila's account later is possible.
+- **Sign in with Apple:** must be enabled in Supabase (Authentication → Providers → Apple, Client IDs `com.hilabrows.app`) before store submission (guideline 4.8, since Google sign-in exists).
+- **Before store submission:** a lawyer's review of the terms / privacy texts.
