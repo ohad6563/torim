@@ -390,7 +390,7 @@ function Success({
           נתראה!
         </Txt>
         <Txt muted center>
-          שמרתי לך {service.name} ב{businessName}
+          שמרתי לך {service.name} ב־{`\u2066${businessName}\u2069`}
         </Txt>
         <Txt variant="h3" center>
           {formatDayLong(dayOf(slot, tz))} · {timeOf(slot, tz)}

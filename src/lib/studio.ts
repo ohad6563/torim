@@ -4,7 +4,7 @@
  */
 export const STUDIO = {
   /** Name as shown in the app and in the store listings. */
-  name: process.env.EXPO_PUBLIC_STUDIO_NAME || 'הגבות של הילה',
+  name: process.env.EXPO_PUBLIC_STUDIO_NAME || "Hila's Eyebrows",
   /** Legal name of the business owner (the "controller" of the data). */
   legalName: process.env.EXPO_PUBLIC_STUDIO_LEGAL_NAME || '',
   /** Business ID: עוסק מורשה / ח.פ. */

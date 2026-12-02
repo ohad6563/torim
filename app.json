@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "הגבות של הילה",
+    "name": "Hila's Eyebrows",
     "slug": "hila-brows",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -71,8 +71,8 @@
     "web": {
       "output": "single",
       "favicon": "./assets/images/favicon.png",
-      "name": "הגבות של הילה",
-      "shortName": "הגבות של הילה",
+      "name": "Hila's Eyebrows",
+      "shortName": "Hila's Eyebrows",
       "lang": "he",
       "themeColor": "#F5F3EF",
       "backgroundColor": "#F5F3EF"

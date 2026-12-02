@@ -117,11 +117,6 @@ export function BusinessHome({ slug }: { slug: string }) {
       <Animated.View entering={FadeIn.duration(motion.slow).easing(Easing.bezier(...motion.curve))} style={{ marginVertical: spacing.lg }}>
         <HilaLogo width={wide ? 300 : 230} color={LOGO_ON_DARK} />
       </Animated.View>
-      <Animated.View entering={FadeInDown.delay(80).duration(motion.slow).easing(Easing.bezier(...motion.curve))}>
-        <Txt variant="h2" weight="light" center color="#FFFFFF">
-          {business.name}
-        </Txt>
-      </Animated.View>
       {business.description ? (
         <Animated.View entering={FadeInDown.delay(160).duration(motion.slow).easing(Easing.bezier(...motion.curve))}>
           <Txt center color="rgba(255,255,255,0.78)" style={styles.tagline}>
