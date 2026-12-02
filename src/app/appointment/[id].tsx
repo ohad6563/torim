@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { StatusBadge } from '@/components/appointment-card';
 import { DateStrip } from '@/components/date-strip';
@@ -11,6 +11,7 @@ import {
   Divider,
   EmptyState,
   ErrorBox,
+  Field,
   Loading,
   Row,
   Screen,
@@ -26,12 +27,14 @@ import {
   formatDayLong,
   formatPhone,
   formatPrice,
+  isValidTime,
+  localToIso,
   timeOf,
   todayIn,
 } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
 import { errorMessage } from '@/lib/errors';
-import { whatsappUrl } from '@/lib/links';
+import { whatsappUrl, openUrl } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
 import type { Appointment, AppointmentStatus } from '@/lib/types';
 import { colors, spacing } from '@/theme';
@@ -83,7 +86,7 @@ function AppointmentDetails() {
       cancelText: 'לא עכשיו',
     });
     if (notify && appt?.customer_phone) {
-      Linking.openURL(
+      openUrl(
         whatsappUrl(appt.customer_phone, `היי ${appt!.customer_name}, התור שלך ב${business.name} ל${when} בוטל.`),
       );
     }
@@ -98,22 +101,29 @@ function AppointmentDetails() {
           </Txt>
           <StatusBadge status={appt.status} />
         </Row>
-        {appt.customer_phone ? <Txt muted>{formatPhone(appt.customer_phone)}</Txt> : null}
+        {appt.status === 'cancelled' && appt.late_cancel ? (
+          <Txt variant="small" bold color={colors.danger}>
+            ביטול מאוחר · יש לגבות 50% מהמחיר
+          </Txt>
+        ) : null}
+        {appt.customer_phone ? <Txt muted>{`\u2066${formatPhone(appt.customer_phone)}\u2069`}</Txt> : null}
         <Row style={{ flexWrap: 'wrap' }}>
           {appt.customer_phone ? (
-            <Button small variant="secondary" icon="call-outline" title="חיוג" onPress={() => Linking.openURL(`tel:${appt.customer_phone}`)} />
+            <Button small variant="secondary" icon="call-outline" title="חיוג" onPress={() => openUrl(`tel:${appt.customer_phone}`)} />
           ) : null}
-          <Button
-            small
-            variant="secondary"
-            icon="logo-whatsapp"
-            title="וואטסאפ"
-            onPress={() =>
-              Linking.openURL(
-                whatsappUrl(appt.customer_phone ?? '', `היי ${appt.customer_name}, תזכורת לתור שלך ב${business.name} ${when}.`),
-              )
-            }
-          />
+          {appt.customer_phone ? (
+            <Button
+              small
+              variant="secondary"
+              icon="logo-whatsapp"
+              title="וואטסאפ"
+              onPress={() =>
+                openUrl(
+                  whatsappUrl(appt.customer_phone!, `היי ${appt.customer_name}, תזכורת לתור שלך ב${business.name} ${when}.`),
+                )
+              }
+            />
+          ) : null}
           <Button
             small
             variant="ghost"
@@ -202,23 +212,35 @@ function Reschedule({ appt, onDone, onCancel }: { appt: Appointment; onDone: () 
   const business = useBusiness();
   const tz = business.timezone;
   const today = todayIn(tz);
-  const days = useMemo(() => Array.from({ length: 61 }, (_, i) => addDays(today, i)), [today]);
-  const [day, setDay] = useState(appt.local_date >= today ? appt.local_date : today);
+  const [useCustomTime, setUseCustomTime] = useState(false);
+  const [customTime, setCustomTime] = useState('');
+  // Suggested times follow the booking window; a custom time may go up to two months ahead.
+  const days = useMemo(
+    () => Array.from({ length: useCustomTime ? 61 : business.max_days_ahead + 1 }, (_, i) => addDays(today, i)),
+    [today, useCustomTime, business.max_days_ahead],
+  );
+  const [pickedDay, setDay] = useState(appt.local_date >= today ? appt.local_date : today);
+  const day = days.includes(pickedDay) ? pickedDay : today;
   const [slot, setSlot] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { slots, loading, error: slotsError } = useSlots(business.id, appt.service_id, day);
 
+  const startsAt = useCustomTime ? (isValidTime(customTime) ? localToIso(day, customTime, tz) : null) : slot;
+
   async function save() {
-    if (!slot) return setError('בחרו שעה חדשה.');
+    setError(null);
+    if (!startsAt) return setError(useCustomTime ? 'הזינו שעה בפורמט 14:30' : 'בחרו שעה חדשה.');
     setBusy(true);
     const duration = new Date(appt.ends_at).getTime() - new Date(appt.starts_at).getTime();
-    const { error: err } = await supabase
+    const { data, error: err } = await supabase
       .from('appointments')
-      .update({ starts_at: slot, ends_at: new Date(new Date(slot).getTime() + duration).toISOString() })
-      .eq('id', appt.id);
+      .update({ starts_at: startsAt, ends_at: new Date(new Date(startsAt).getTime() + duration).toISOString() })
+      .eq('id', appt.id)
+      .select('id');
     setBusy(false);
     if (err) setError(errorMessage(err));
+    else if (!data?.length) setError('העדכון לא נשמר. נסו שוב.');
     else onDone();
   }
 
@@ -227,18 +249,46 @@ function Reschedule({ appt, onDone, onCancel }: { appt: Appointment; onDone: () 
       <SectionTitle>העברה ל{formatDayLong(day)}</SectionTitle>
       <DateStrip days={days} selected={day} onSelect={(d) => { setDay(d); setSlot(null); }} />
       {appt.service_id ? (
-        <SlotGrid error={slotsError} slots={slots} loading={loading} tz={tz} selected={slot} onSelect={setSlot} autoSelect={false} />
+        <>
+          <SectionTitle
+            action={
+              <Button
+                small
+                variant="ghost"
+                title={useCustomTime ? 'בחירה מהשעות הפנויות' : 'שעה אחרת'}
+                onPress={() => {
+                  setUseCustomTime((v) => !v);
+                  setSlot(null);
+                }}
+              />
+            }>
+            שעה
+          </SectionTitle>
+          {useCustomTime ? (
+            <Field
+              label="שעת התחלה"
+              value={customTime}
+              onChangeText={setCustomTime}
+              placeholder="14:30"
+              keyboardType="numbers-and-punctuation"
+              maxLength={5}
+              hint="אפשר לקבוע גם מחוץ לשעות הפעילות. המערכת תמנע רק חפיפה עם תור אחר."
+            />
+          ) : (
+            <SlotGrid error={slotsError} slots={slots} loading={loading} tz={tz} selected={slot} onSelect={setSlot} autoSelect={false} />
+          )}
+        </>
       ) : (
         <Txt muted>השירות של התור הזה נמחק, לכן אי אפשר להעביר אותו. בטלו וקבעו תור חדש.</Txt>
       )}
-      {slot ? (
+      {startsAt ? (
         <Txt variant="small" color={colors.primary}>
-          מועד חדש: {formatDayLong(dayOf(slot, tz))} בשעה {timeOf(slot, tz)}
+          מועד חדש: {formatDayLong(dayOf(startsAt, tz))} בשעה {`\u2066${timeOf(startsAt, tz)}\u2069`}
         </Txt>
       ) : null}
       <ErrorBox message={error} />
       <Row>
-        <Button style={{ flex: 1 }} title="שמירה" onPress={save} loading={busy} disabled={!slot} />
+        <Button style={{ flex: 1 }} title="שמירה" onPress={save} loading={busy} disabled={!startsAt || !appt.service_id} />
         <Button style={{ flex: 1 }} title="ביטול" variant="ghost" onPress={onCancel} />
       </Row>
     </Card>

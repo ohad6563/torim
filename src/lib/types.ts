@@ -70,6 +70,8 @@ export type Appointment = {
   customer_phone: string | null;
   /** Set when the customer tapped "מגיעה" on the reminder (migration 0007). */
   confirmed_at?: string | null;
+  /** Cancelled by the customer inside the cancellation window (migration 0008). */
+  late_cancel?: boolean | null;
 };
 
 export type PublicAppointment = {

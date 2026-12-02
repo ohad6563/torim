@@ -88,9 +88,13 @@ export function WheelPicker({
       if (prev !== null && index !== prev) scheduleOnRN(onIndex, Math.min(Math.max(index, 0), items.length - 1));
     },
   );
+  // Only the web needs the settle timer; on native, don't hop to JS on every scroll frame.
+  const isWeb = Platform.OS === 'web';
   useAnimatedReaction(
     () => scrollY.value,
-    (y) => scheduleOnRN(scheduleSettle, y),
+    (y) => {
+      if (isWeb) scheduleOnRN(scheduleSettle, y);
+    },
   );
 
   return (

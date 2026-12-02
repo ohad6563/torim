@@ -50,7 +50,7 @@ function Profile() {
 
   return (
     <Screen footer={<Button title="שמירה" onPress={save} loading={busy} />}>
-      <Field label="שם העסק" value={name} onChangeText={setName} />
+      <Field label="שם העסק" value={name} onChangeText={setName} maxLength={80} />
       <View style={{ gap: spacing.sm }}>
         <Txt variant="small" bold>
           תחום
@@ -62,7 +62,7 @@ function Profile() {
         </Row>
       </View>
       <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-      <Field label="כתובת" value={address} onChangeText={setAddress} />
+      <Field label="כתובת" value={address} onChangeText={setAddress} maxLength={200} />
       <Field
         label="תיאור קצר"
         value={description}

@@ -12,9 +12,23 @@ const MONTHS = [
   'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר',
 ];
 
+// Building an Intl.DateTimeFormat is slow; lists format many times per render, so reuse them.
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+/** A cached Intl.DateTimeFormat for this locale, timezone and options. */
+export function cachedFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let f = formatters.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat(locale, options);
+    formatters.set(key, f);
+  }
+  return f;
+}
+
 function parts(date: Date, tz: string) {
   const out: Record<string, string> = {};
-  for (const p of new Intl.DateTimeFormat('en-GB', {
+  for (const p of cachedFormat('en-GB', {
     timeZone: tz,
     year: 'numeric',
     month: '2-digit',
@@ -26,6 +40,21 @@ function parts(date: Date, tz: string) {
     out[p.type] = p.value;
   }
   return out;
+}
+
+/** The ISO timestamp of a local day + "HH:MM" in the given timezone (DST-aware). */
+export function localToIso(day: string, time: string, tz = DEFAULT_TZ): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const [h, mi] = time.split(':').map(Number);
+  const wanted = Date.UTC(y, m - 1, d, h, mi);
+  const offsetAt = (ms: number) => {
+    const p = parts(new Date(ms), tz);
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - ms;
+  };
+  let guess = wanted - offsetAt(wanted);
+  // A second pass settles times near a DST switch.
+  guess = wanted - offsetAt(guess);
+  return new Date(guess).toISOString();
 }
 
 /** Today's date in the given timezone, as "YYYY-MM-DD". */

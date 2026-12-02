@@ -1,6 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking } from 'react-native';
 
 import { AppointmentCard } from '@/components/appointment-card';
 import { Button, Card, EmptyState, ErrorBox, Field, Loading, Row, Screen, SectionTitle, Txt } from '@/components/ui';
@@ -9,7 +8,7 @@ import { useFocusData } from '@/hooks/use-focus-data';
 import { formatDayLong, formatPhone, formatPrice, isValidPhone, normalizePhone } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
 import { errorMessage } from '@/lib/errors';
-import { whatsappUrl } from '@/lib/links';
+import { whatsappUrl, openUrl } from '@/lib/links';
 import { supabase } from '@/lib/supabase';
 import type { Appointment, Customer } from '@/lib/types';
 import { spacing } from '@/theme';
@@ -65,11 +64,12 @@ function CustomerDetails() {
   async function save() {
     setError(null);
     if (name.trim().length < 2) return setError('נא להזין שם.');
-    if (!isValidPhone(phone)) return setError('מספר הטלפון לא תקין.');
+    // The phone is optional (e.g. a walk-in), but if given it must be valid.
+    if (phone.trim() && !isValidPhone(phone)) return setError('מספר הטלפון לא תקין.');
     setBusy(true);
     const { error: err } = await supabase
       .from('customers')
-      .update({ name: name.trim(), phone: normalizePhone(phone), notes: notes.trim() || null })
+      .update({ name: name.trim(), phone: phone.trim() ? normalizePhone(phone) : null, notes: notes.trim() || null })
       .eq('id', customer!.id);
     setBusy(false);
     if (err) return setError(errorMessage(err));
@@ -94,7 +94,7 @@ function CustomerDetails() {
         <Card>
           <Field label="שם" value={name} onChangeText={setName} />
           <Field label="טלפון" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-          <Field label="הערות פנימיות" value={notes} onChangeText={setNotes} multiline hint="רק את/ה רואה את ההערות" />
+          <Field label="הערות פנימיות" value={notes} onChangeText={setNotes} multiline maxLength={1000} hint="רק את/ה רואה את ההערות" />
           <ErrorBox message={error} />
           <Row>
             <Button style={{ flex: 1 }} title="שמירה" onPress={save} loading={busy} />
@@ -110,19 +110,21 @@ function CustomerDetails() {
             </Txt>
             <Button small variant="ghost" icon="create-outline" title="עריכה" onPress={startEditing} />
           </Row>
-          {customer.phone ? <Txt muted>{formatPhone(customer.phone)}</Txt> : null}
+          {customer.phone ? <Txt muted>{`\u2066${formatPhone(customer.phone)}\u2069`}</Txt> : null}
           {customer.notes ? <Txt variant="small">{customer.notes}</Txt> : null}
           <Row style={{ flexWrap: 'wrap' }}>
             {customer.phone ? (
-              <Button small variant="secondary" icon="call-outline" title="חיוג" onPress={() => Linking.openURL(`tel:${customer.phone}`)} />
+              <Button small variant="secondary" icon="call-outline" title="חיוג" onPress={() => openUrl(`tel:${customer.phone}`)} />
             ) : null}
-            <Button
-              small
-              variant="secondary"
-              icon="logo-whatsapp"
-              title="וואטסאפ"
-              onPress={() => Linking.openURL(whatsappUrl(customer.phone ?? '', `היי ${customer.name}, `))}
-            />
+            {customer.phone ? (
+              <Button
+                small
+                variant="secondary"
+                icon="logo-whatsapp"
+                title="וואטסאפ"
+                onPress={() => openUrl(whatsappUrl(customer.phone!, `היי ${customer.name}, `))}
+              />
+            ) : null}
             <Button
               small
               icon="add"

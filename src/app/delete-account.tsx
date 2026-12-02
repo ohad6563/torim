@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Appear, Button, Card, Screen, Txt } from '@/components/ui';
 import { formatPhone } from '@/lib/dates';
 import { STUDIO } from '@/lib/studio';
-import { whatsappUrl } from '@/lib/links';
+import { whatsappUrl, openUrl } from '@/lib/links';
 import { spacing } from '@/theme';
 
 /**
@@ -15,9 +15,9 @@ export default function DeleteAccountInfo() {
   return (
     <Screen>
       <Appear>
-        <Txt variant="h2">מחיקת חשבון ב״{STUDIO.name}״</Txt>
+        <Txt variant="h2">{`מחיקת חשבון ב״\u2066${STUDIO.name}\u2069״`}</Txt>
         <Txt muted>
-          {STUDIO.legalName ? `מפעיל האפליקציה: ${STUDIO.legalName}. ` : ''}ניתן למחוק את החשבון ואת המידע בכל עת.
+          {STUDIO.legalName ? `מפעיל האפליקציה: \u2066${STUDIO.legalName}\u2069. ` : ''}ניתן למחוק את החשבון ואת המידע בכל עת.
         </Txt>
       </Appear>
 
@@ -43,11 +43,11 @@ export default function DeleteAccountInfo() {
                   variant="secondary"
                   icon="logo-whatsapp"
                   title={`וואטסאפ · ${formatPhone(STUDIO.phone)}`}
-                  onPress={() => Linking.openURL(whatsappUrl(STUDIO.phone, 'אבקש למחוק את החשבון שלי באפליקציה'))}
+                  onPress={() => openUrl(whatsappUrl(STUDIO.phone, 'אבקש למחוק את החשבון שלי באפליקציה'))}
                 />
               ) : null}
               {STUDIO.email ? (
-                <Button small variant="secondary" icon="mail-outline" title={STUDIO.email} onPress={() => Linking.openURL(`mailto:${STUDIO.email}`)} />
+                <Button small variant="secondary" icon="mail-outline" title={STUDIO.email} onPress={() => openUrl(`mailto:${STUDIO.email}`)} />
               ) : null}
             </View>
           </Card>

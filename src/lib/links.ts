@@ -1,6 +1,8 @@
 import * as Linking from 'expo-linking';
 import { Platform, Share } from 'react-native';
 
+import { showMessage } from '@/lib/dialogs';
+
 /**
  * Public web address of the app, used for links sent to customers (booking page,
  * "my appointment" page). Set EXPO_PUBLIC_APP_URL once the web app is deployed.
@@ -42,4 +44,11 @@ export function whatsappUrl(phone: string, text: string) {
   const digits = phone.replace(/\D/g, '');
   const intl = digits.startsWith('0') ? '972' + digits.slice(1) : digits;
   return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
+}
+
+/** Opens a link (tel:, mailto:, WhatsApp, Waze…), with a message instead of a silent failure. */
+export function openUrl(url: string): Promise<void> {
+  return Linking.openURL(url)
+    .then(() => {})
+    .catch(() => showMessage('לא ניתן לפתוח את הקישור', url));
 }

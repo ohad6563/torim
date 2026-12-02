@@ -15,12 +15,15 @@ const TABS: { name: string; title: string; icon: IconName; header: boolean }[] =
 
 /** The customer app. Signed-in accounts that don't manage the studio land here. */
 export default function CustomerLayout() {
-  const { loading, session, isAdmin, profile, accountError } = useAuth();
-  if (loading && !session) return <Loading />;
+  const { loading, session, isAdmin, profile, business, accountError } = useAuth();
+  // Wait until we know whether this account is an admin, so admins never flash the customer app.
+  if (loading && (!session || (!profile && !business))) return <Loading />;
   if (!session) return <Redirect href="/login" />;
   if (isAdmin) return <Redirect href="/calendar" />;
   if (accountError && !profile) return <AccountError />;
-  if (!loading && (!profile?.full_name || !profile?.phone)) return <Redirect href="/complete-profile" />;
+  if (!loading && (!profile?.full_name || !profile?.phone || !profile?.terms_accepted_at)) {
+    return <Redirect href="/complete-profile" />;
+  }
 
   return (
     <Tabs

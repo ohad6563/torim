@@ -27,7 +27,7 @@ const LINKS: { label: string; href: Href }[] = [
 ];
 
 export default function Login() {
-  const { session } = useAuth();
+  const { session, refresh } = useAuth();
   // Where to go after signing in (e.g. a booking link opened while signed out).
   const next = safeNext(useLocalSearchParams<{ next?: string }>().next);
   const [busy, setBusy] = useState<'google' | 'apple' | null>(null);
@@ -45,6 +45,9 @@ export default function Login() {
     setBusy(null);
     if (res.ok) {
       haptics.success();
+      // Apple's first sign-in saves the name to the profile; reload it so the
+      // next screen sees it instead of a profile loaded before the save.
+      if (kind === 'apple') await refresh().catch(() => {});
       router.replace((next ?? '/') as Href);
     } else if (!res.cancelled) {
       setError(errorMessage(res.error));

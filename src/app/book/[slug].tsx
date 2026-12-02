@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Redirect, router, useLocalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -47,6 +47,8 @@ import { supabase } from '@/lib/supabase';
 import type { Service } from '@/lib/types';
 import { colors, motion, radius, spacing, springs } from '@/theme';
 import { calendarUrl } from '@/lib/booking-extras';
+import { openUrl } from '@/lib/links';
+import { currentPath } from '@/lib/nav';
 
 type Step = 'service' | 'time' | 'details' | 'done';
 const STEPS: Step[] = ['service', 'time', 'details'];
@@ -59,8 +61,9 @@ const STEP_TITLES: Record<Step, string> = {
 
 /** Customer booking flow: service → date & time → details → confirmation. No account needed. */
 function BookFlow() {
-  const { profile } = useAuth();
+  const { profile, isAdmin, loading: authLoading } = useAuth();
   const params = useLocalSearchParams<{ slug: string; service?: string; day?: string }>();
+  const herePath = currentPath(usePathname(), params, useSegments());
   const { data, loading, error: loadError, retry } = usePublicBusiness(params.slug);
 
   const [step, setStep] = useState<Step>(params.service ? 'time' : 'service');
@@ -81,6 +84,9 @@ function BookFlow() {
   const phone = profile?.phone ?? '';
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
+  const bookingRef = useRef(false);
+  // True once the customer tapped "החלפה" to choose another treatment.
+  const [switchedService, setSwitchedService] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [token, setToken] = useState<string | null>(null);
@@ -89,24 +95,32 @@ function BookFlow() {
   const tz = business?.timezone ?? 'Asia/Jerusalem';
   const service = data?.services.find((s) => s.id === serviceId) ?? null;
 
-  const days = useMemo(() => {
-    if (!business) return [];
-    const today = todayIn(tz);
-    return Array.from({ length: business.max_days_ahead + 1 }, (_, i) => addDays(today, i));
-  }, [business, tz]);
+  // Read on every render so the window moves on when the local date changes.
+  const today = todayIn(tz);
+  const maxDaysAhead = business?.max_days_ahead;
+  const days = useMemo(
+    () => (maxDaysAhead == null ? [] : Array.from({ length: maxDaysAhead + 1 }, (_, i) => addDays(today, i))),
+    [maxDaysAhead, today],
+  );
   const closedDays = useMemo(() => {
     const open = new Set((data?.hours ?? []).map((h) => h.weekday));
     return new Set(days.filter((d) => !open.has(weekdayOf(d))));
   }, [days, data]);
-  // Until the customer picks a day, default to the first open one.
-  const day = pickedDay || (days.find((d) => !closedDays.has(d)) ?? days[0] ?? '');
+  // Until the customer picks a day (or when the picked / linked day is out of range
+  // or closed), default to the first open one.
+  const pickedValid = !!pickedDay && days.includes(pickedDay) && !closedDays.has(pickedDay);
+  const day = pickedValid ? pickedDay : (days.find((d) => !closedDays.has(d)) ?? days[0] ?? '');
 
-  const { slots, loading: slotsLoading, error: slotsError } = useSlots(business?.id, serviceId, day, refreshKey);
+  const { slots, loading: slotsLoading, error: slotsError } = useSlots(business?.id, service?.id ?? null, day, refreshKey);
   const waitlist = useMyWaitlist();
   // Mark days with no free time for this treatment, so nobody taps into an empty wheel.
-  const availability = useAvailability(business?.id, serviceId, days.slice(0, 21), closedDays);
+  const availability = useAvailability(business?.id, service?.id, days.slice(0, 21), closedDays, refreshKey);
   const waitEntry = waitlist.entries.find((w) => w.day === day && w.service_id === serviceId);
 
+  // Booking needs a name, a phone and accepted terms; finish the profile first, then come back here.
+  if (!authLoading && !isAdmin && (!profile?.full_name || !profile?.phone || !profile?.terms_accepted_at)) {
+    return <Redirect href={{ pathname: '/complete-profile', params: { next: herePath } } as Href} />;
+  }
   if (loading) return <Loading />;
   if (loadError && !data) {
     return (
@@ -126,7 +140,7 @@ function BookFlow() {
   function goBack() {
     setError(null);
     if (step === 'details') setStep('time');
-    else if (step === 'time' && !params.service) setStep('service');
+    else if (step === 'time' && (!params.service || switchedService)) setStep('service');
     else if (router.canGoBack()) router.back();
     else router.replace('/home');
   }
@@ -138,17 +152,21 @@ function BookFlow() {
   }
 
   async function book() {
+    // Guard against a double tap firing two bookings before `busy` re-renders.
+    if (bookingRef.current) return;
     setError(null);
     if (name.trim().length < 2) return setError('נא להזין שם מלא.');
+    bookingRef.current = true;
     setBusy(true);
     const { data: res, error: err } = await supabase.rpc('book_appointment', {
       p_business_id: business!.id,
-      p_service_id: serviceId,
+      p_service_id: service!.id,
       p_starts_at: slot,
       p_name: name.trim(),
       p_phone: phone,
       p_notes: notes.trim() || null,
     });
+    bookingRef.current = false;
     setBusy(false);
     if (err) {
       setError(errorMessage(err));
@@ -228,7 +246,12 @@ function BookFlow() {
 
           {effectiveStep === 'time' && service ? (
             <>
-              <Pressable onPress={() => setStep('service')} style={styles.summary} accessibilityRole="button" accessibilityLabel="החלפת טיפול">
+              <Pressable
+                onPress={() => {
+                  setSwitchedService(true);
+                  setStep('service');
+                }}
+                style={styles.summary} accessibilityRole="button" accessibilityLabel="החלפת טיפול">
                 <View style={{ flex: 1 }}>
                   <Txt bold>{service.name}</Txt>
                   <Txt variant="small" muted>
@@ -409,7 +432,7 @@ function Success({
               variant="secondary"
               icon="navigate-outline"
               title="ניווט בוויז"
-              onPress={() => Linking.openURL(`https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`)}
+              onPress={() => openUrl(`https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`)}
             />
           ) : null}
           <Button
@@ -417,7 +440,7 @@ function Success({
             variant="secondary"
             icon="calendar-outline"
             title="הוספה ליומן"
-            onPress={() => Linking.openURL(calendarUrl({ title: `${service.name} · ${businessName}`, start: slot, minutes: service.duration_min, location: address }))}
+            onPress={() => openUrl(calendarUrl({ title: `${service.name} · ${businessName}`, start: slot, minutes: service.duration_min, location: address }))}
           />
         </Row>
         <RemindersCard compact />

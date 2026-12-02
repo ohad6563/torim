@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import Animated, {
   Easing,
   Extrapolation,
@@ -27,7 +27,7 @@ import { useMyAppointments } from '@/hooks/use-my-appointments';
 import { usePublicBusiness } from '@/hooks/use-public-business';
 import { addDays, dayOf, formatDayLong, formatDuration, formatPhone, formatPrice, timeOf, timeRange, todayIn, WEEKDAYS, weekdayOf } from '@/lib/dates';
 import { useAvailability } from '@/hooks/use-availability';
-import { whatsappUrl } from '@/lib/links';
+import { whatsappUrl, openUrl } from '@/lib/links';
 import { colors, MAX_WIDTH, motion, radius, spacing } from '@/theme';
 
 /**
@@ -63,12 +63,23 @@ export function BusinessHome({ slug }: { slug: string }) {
   // "The next free time" for the studio's first treatment over the coming two weeks.
   const nextService = data?.services[0];
   const nextTz = data?.business.timezone ?? 'Asia/Jerusalem';
-  const nextDays = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(todayIn(nextTz), i)), [nextTz]);
+  // Re-read on every render (each focus re-renders), so the window moves on after midnight.
+  const nextToday = todayIn(nextTz);
+  const nextDays = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(nextToday, i)), [nextToday]);
   const nextClosed = useMemo(() => {
     const open = new Set((data?.hours ?? []).map((h) => h.weekday));
     return new Set(nextDays.filter((d) => !open.has(weekdayOf(d))));
   }, [data, nextDays]);
-  const next = useAvailability(data?.business.id, nextService?.id, nextDays, nextClosed);
+  // Fresh availability whenever the screen comes back into focus (e.g. after booking).
+  const [focusKey, setFocusKey] = useState(0);
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focusedOnce.current) setFocusKey((k) => k + 1);
+      focusedOnce.current = true;
+    }, []),
+  );
+  const next = useAvailability(data?.business.id, nextService?.id, nextDays, nextClosed, focusKey);
 
   // While loading, show the dark hero background (no flash of a blank light screen).
   if (loading)
@@ -123,14 +134,14 @@ export function BusinessHome({ slug }: { slug: string }) {
         <Button title="קביעת תור" icon="calendar-outline" variant="inverse" onPress={() => book()} />
         <Row gap={spacing.md} style={{ justifyContent: 'center' }}>
           {business.phone ? (
-            <IconButton filled icon="call-outline" label="התקשרות" onPress={() => Linking.openURL(`tel:${business.phone}`)} />
+            <IconButton filled icon="call-outline" label="התקשרות" onPress={() => openUrl(`tel:${business.phone}`)} />
           ) : null}
           {business.phone ? (
             <IconButton
               filled
               icon="logo-whatsapp"
               label="וואטסאפ"
-              onPress={() => Linking.openURL(whatsappUrl(business.phone!, `היי, אשמח לפרטים לגבי תור ב${business.name}`))}
+              onPress={() => openUrl(whatsappUrl(business.phone!, `היי, אשמח לפרטים לגבי תור ב${business.name}`))}
             />
           ) : null}
           {STUDIO.instagram ? (
@@ -138,7 +149,7 @@ export function BusinessHome({ slug }: { slug: string }) {
               filled
               icon="logo-instagram"
               label="אינסטגרם"
-              onPress={() => Linking.openURL(`https://instagram.com/${STUDIO.instagram}`)}
+              onPress={() => openUrl(`https://instagram.com/${STUDIO.instagram}`)}
             />
           ) : null}
           {business.address ? (
@@ -146,7 +157,7 @@ export function BusinessHome({ slug }: { slug: string }) {
               filled
               icon="navigate-outline"
               label="ניווט בוויז"
-              onPress={() => Linking.openURL(`https://waze.com/ul?q=${encodeURIComponent(business.address!)}`)}
+              onPress={() => openUrl(`https://waze.com/ul?q=${encodeURIComponent(business.address!)}`)}
             />
           ) : null}
         </Row>

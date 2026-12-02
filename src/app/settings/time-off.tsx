@@ -124,7 +124,7 @@ function TimeOffScreen() {
               </View>
             </Row>
           )}
-          <Field label="סיבה (לא חובה)" value={reason} onChangeText={setReason} placeholder="חופשה, השתלמות..." />
+          <Field label="סיבה (לא חובה)" value={reason} onChangeText={setReason} placeholder="חופשה, השתלמות..." maxLength={200} />
           <ErrorBox message={error} />
           <Row>
             <Button style={{ flex: 1 }} title="הוספה" onPress={add} loading={busy} />

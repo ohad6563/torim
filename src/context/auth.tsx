@@ -31,8 +31,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [accountError, setAccountError] = useState<string | null>(null);
   const loadedUserRef = useRef<string | null | undefined>(undefined);
+  // The user whose account data we want right now; late results for anyone else are dropped.
+  const currentUserRef = useRef<string | null>(null);
 
   const loadAccount = useCallback(async (s: Session | null) => {
+    currentUserRef.current = s?.user.id ?? null;
     if (!s) {
       setBusiness(null);
       setProfile(null);
@@ -45,6 +48,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         supabase.rpc('my_business'),
         supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle(),
       ]);
+      // A newer sign-in/sign-out happened while this was loading: its own load wins.
+      if (currentUserRef.current !== s.user.id) return;
       // On failure keep what we had: never demote an admin or "lose" a name because of a network error.
       if (biz.error || prof.error) {
         setAccountError(errorMessage(biz.error ?? prof.error));
@@ -55,9 +60,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile((prof.data as Profile | null) ?? null);
       setAccountError(null);
     } catch (e) {
-      setAccountError(errorMessage(e));
+      if (currentUserRef.current === s.user.id) setAccountError(errorMessage(e));
     } finally {
-      setLoading(false);
+      if (currentUserRef.current === s.user.id) setLoading(false);
     }
   }, []);
 
@@ -68,11 +73,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth
       .getSession()
       .then(async ({ data }) => {
-        if (!active) return;
+        // The auth listener (INITIAL_SESSION) may already have loaded this account.
+        if (!active || loadedUserRef.current !== undefined) return;
         loadedUserRef.current = data.session?.user.id ?? null;
         setSession(data.session);
         await loadAccount(data.session);
-        if (active) setLoading(false);
+        if (active && currentUserRef.current === (data.session?.user.id ?? null)) setLoading(false);
       })
       .catch(() => {
         if (active) setLoading(false);
@@ -84,7 +90,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Supabase re-emits SIGNED_IN for the same user (e.g. when a browser tab regains focus).
       if (userId === loadedUserRef.current) return;
       loadedUserRef.current = userId;
-      if (s) setLoading(true);
+      currentUserRef.current = userId;
+      setLoading(!!s);
       // Avoid calling Supabase synchronously inside the auth callback (it can deadlock).
       setTimeout(() => loadAccount(s), 0);
     });
@@ -95,6 +102,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [loadAccount]);
 
+  // Reads the live session, so it also works right after a sign-in, before state updates.
+  const refresh = useCallback(async () => {
+    const { data } = await supabase.auth.getSession();
+    await loadAccount(data.session);
+  }, [loadAccount]);
+
   const value = useMemo<AuthState>(
     () => ({
       loading,
@@ -103,20 +116,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       business,
       isAdmin: business !== null,
       accountError,
-      refresh: () => loadAccount(session),
-      refreshBusiness: () => loadAccount(session),
+      refresh,
+      refreshBusiness: refresh,
       signOut: async () => {
         // Stop reminders to this device for this account, then clear the session
         // ('local' always clears this device's session, even offline).
         await unregisterPush();
         await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        currentUserRef.current = null;
         setSession(null);
         setBusiness(null);
         setProfile(null);
         setAccountError(null);
       },
     }),
-    [loading, session, profile, business, accountError, loadAccount],
+    [loading, session, profile, business, accountError, refresh],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

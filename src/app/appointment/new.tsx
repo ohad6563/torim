@@ -29,8 +29,7 @@ function NewAppointment() {
   const tz = business.timezone;
   const params = useLocalSearchParams<{ day?: string; customerId?: string }>();
   const today = todayIn(tz);
-  const [day, setDayState] = useState(params.day && params.day >= today ? params.day : today);
-  const days = useMemo(() => Array.from({ length: 61 }, (_, i) => addDays(today, i)), [today]);
+  const [pickedDay, setDayState] = useState(params.day && params.day >= today ? params.day : today);
 
   const [services, setServices] = useState<Service[]>([]);
   const [serviceId, setServiceIdState] = useState<string | null>(null);
@@ -45,6 +44,12 @@ function NewAppointment() {
   };
   const [customTime, setCustomTime] = useState('');
   const [useCustomTime, setUseCustomTime] = useState(false);
+  // Suggested times follow the booking window; a custom time may go up to two months ahead.
+  const days = useMemo(
+    () => Array.from({ length: useCustomTime ? 61 : business.max_days_ahead + 1 }, (_, i) => addDays(today, i)),
+    [today, useCustomTime, business.max_days_ahead],
+  );
+  const day = days.includes(pickedDay) ? pickedDay : today;
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -197,6 +202,7 @@ function NewAppointment() {
         }}
         keyboardType="phone-pad"
         placeholder="050-0000000"
+        hint="אם המספר כבר קיים, התור יירשם על שם הלקוח/ה הקיים/ת"
       />
       {visibleMatches.length > 0 ? (
         <View style={styles.matches}>
@@ -209,13 +215,13 @@ function NewAppointment() {
                 {c.name}
               </Txt>
               <Txt variant="small" muted>
-                {formatPhone(c.phone)}
+                {`\u2066${formatPhone(c.phone)}\u2069`}
               </Txt>
             </Pressable>
           ))}
         </View>
       ) : null}
-      <Field label="הערות (לא חובה)" value={notes} onChangeText={setNotes} multiline />
+      <Field label="הערות (לא חובה)" value={notes} onChangeText={setNotes} multiline maxLength={500} />
       <ErrorBox message={error} />
     </Screen>
   );

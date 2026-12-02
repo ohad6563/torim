@@ -12,7 +12,7 @@ import { spacing } from '@/theme';
  */
 export default function Privacy() {
   const controller = [
-    STUDIO.legalName || STUDIO.name,
+    `\u2066${STUDIO.legalName || STUDIO.name}\u2069`,
     STUDIO.businessId && `ע.מ./ח.פ. ${STUDIO.businessId}`,
     STUDIO.address,
   ]
@@ -24,7 +24,7 @@ export default function Privacy() {
     {
       title: 'מי אחראי על המידע',
       body:
-        `האפליקציה ״${STUDIO.name}״ מופעלת על ידי ${controller}, שהוא בעל השליטה במאגר המידע. ` +
+        `האפליקציה ״\u2066${STUDIO.name}\u2069״ מופעלת על ידי ${controller}, שהוא בעל השליטה במאגר המידע. ` +
         (contact ? `לפניות בנושא פרטיות: ${contact}.` : 'לפניות בנושא פרטיות ניתן לפנות לסטודיו בפרטי הקשר שבאפליקציה.'),
     },
     {

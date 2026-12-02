@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Chip, ErrorBox, Field, Loading, Row, Screen, Toggle, Txt } from '@/components/ui';
+import { Button, Chip, EmptyState, ErrorBox, Field, Loading, Row, Screen, Toggle, Txt } from '@/components/ui';
 import { useBusiness } from '@/context/auth';
 import { formatDuration } from '@/lib/dates';
 import { confirm } from '@/lib/dialogs';
@@ -34,6 +34,8 @@ function EditService() {
   const [rebook, setRebook] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (isNew) return;
@@ -42,7 +44,14 @@ function EditService() {
       .select('*')
       .eq('id', id)
       .single()
-      .then(({ data }) => {
+      .then(({ data, error: err }) => {
+        // Don't show an empty form for an existing service: saving it would wipe its details.
+        if (err) {
+          setLoadError(errorMessage(err));
+          setLoading(false);
+          return;
+        }
+        setLoadError(null);
         const s = data as Service | null;
         if (s) {
           setName(s.name);
@@ -53,7 +62,7 @@ function EditService() {
         }
         setLoading(false);
       });
-  }, [id, isNew]);
+  }, [id, isNew, attempt]);
 
   async function save() {
     setError(null);
@@ -64,14 +73,16 @@ function EditService() {
       return setError('משך השירות צריך להיות בין 5 ל־600 דקות.');
     }
     if (priceNum !== null && (Number.isNaN(priceNum) || priceNum < 0)) return setError('המחיר לא תקין.');
+    if (priceNum !== null && priceNum > 100000) return setError('המחיר גבוה מדי (עד ₪100,000).');
 
     setBusy(true);
     const row = { name: name.trim(), duration_min: durationMin, price: priceNum, is_active: active, rebook_after_days: rebook };
-    const { error: err } = isNew
-      ? await supabase.from('services').insert({ ...row, business_id: business.id, sort_order: 999 })
-      : await supabase.from('services').update(row).eq('id', id);
+    const { data, error: err } = isNew
+      ? await supabase.from('services').insert({ ...row, business_id: business.id, sort_order: 999 }).select('id')
+      : await supabase.from('services').update(row).eq('id', id).select('id');
     setBusy(false);
     if (err) setError(errorMessage(err));
+    else if (!data?.length) setError('השינויים לא נשמרו. ייתכן שהשירות נמחק — רעננו ונסו שוב.');
     else goBackOr('/services');
   }
 
@@ -87,6 +98,26 @@ function EditService() {
   }
 
   if (loading) return <Loading />;
+  if (loadError) {
+    return (
+      <Screen>
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="לא הצלחנו לטעון את השירות"
+          message={loadError}
+          action={
+            <Button
+              title="נסו שוב"
+              onPress={() => {
+                setLoading(true);
+                setAttempt((a) => a + 1);
+              }}
+            />
+          }
+        />
+      </Screen>
+    );
+  }
 
   return (
     <Screen footer={<Button title="שמירה" onPress={save} loading={busy} />}>

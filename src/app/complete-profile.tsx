@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -10,6 +10,7 @@ import { useAuth } from '@/context/auth';
 import { normalizePhone } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import { isMobile } from '@/lib/identity';
+import { safeNext } from '@/lib/nav';
 import { supabase } from '@/lib/supabase';
 import { colors, radius, spacing } from '@/theme';
 
@@ -19,6 +20,8 @@ import { colors, radius, spacing } from '@/theme';
  */
 function CompleteProfile() {
   const { session, profile, isAdmin, refresh } = useAuth();
+  // Where to continue afterwards (e.g. the booking link that sent us here).
+  const next = (safeNext(useLocalSearchParams<{ next?: string }>().next) ?? '/') as Href;
   const [name, setName] = useState(profile?.full_name ?? '');
   const [phone, setPhone] = useState(profile?.phone ?? '');
   // Returning customers who already accepted don't need to tick it again.
@@ -26,7 +29,17 @@ function CompleteProfile() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (isAdmin || (profile?.full_name && profile?.phone && profile?.terms_accepted_at)) return <Redirect href="/" />;
+  // The profile can arrive after the first render (e.g. Apple saves the name right
+  // after sign-in): fill any field the user hasn't typed into yet.
+  const [seededFrom, setSeededFrom] = useState(profile);
+  if (profile !== seededFrom) {
+    setSeededFrom(profile);
+    if (!name && profile?.full_name) setName(profile.full_name);
+    if (!phone && profile?.phone) setPhone(profile.phone);
+    if (!agreed && profile?.terms_accepted_at) setAgreed(true);
+  }
+
+  if (isAdmin || (profile?.full_name && profile?.phone && profile?.terms_accepted_at)) return <Redirect href={next} />;
 
   async function save() {
     setError(null);
@@ -49,7 +62,7 @@ function CompleteProfile() {
     }
     await refresh();
     setBusy(false);
-    router.replace('/');
+    router.replace(next);
   }
 
   return (

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Appear, Button, Card, EmptyState, ErrorBox, IconButton, Loading, Row, Screen, Txt } from '@/components/ui';
 import { useBusiness } from '@/context/auth';
@@ -8,7 +8,7 @@ import { useFocusData } from '@/hooks/use-focus-data';
 import { formatDayLong, formatPhone, todayIn } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
-import { whatsappUrl } from '@/lib/links';
+import { whatsappUrl, openUrl } from '@/lib/links';
 import { fetchStudioWaitlist, partLabel, setWaitlistStatus, type StudioWaitlistEntry } from '@/lib/waitlist';
 import { colors, radius, spacing } from '@/theme';
 
@@ -60,6 +60,7 @@ function EntryCard({ entry, businessName, onDone }: { entry: StudioWaitlistEntry
   const phone = entry.customer_phone;
 
   async function handled() {
+    setError(null);
     setBusy(true);
     try {
       await setWaitlistStatus(entry.id, 'handled');
@@ -67,6 +68,7 @@ function EntryCard({ entry, businessName, onDone }: { entry: StudioWaitlistEntry
       onDone();
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
       setBusy(false);
     }
   }
@@ -83,12 +85,12 @@ function EntryCard({ entry, businessName, onDone }: { entry: StudioWaitlistEntry
         </View>
         {phone ? (
           <Row gap={spacing.sm}>
-            <IconButton icon="call-outline" label={`התקשרות ל${entry.customer_name ?? 'לקוחה'}`} onPress={() => Linking.openURL(`tel:${phone}`)} />
+            <IconButton icon="call-outline" label={`התקשרות ל${entry.customer_name ?? 'לקוחה'}`} onPress={() => openUrl(`tel:${phone}`)} />
             <IconButton
               icon="logo-whatsapp"
               label={`וואטסאפ ל${entry.customer_name ?? 'לקוחה'}`}
               onPress={() =>
-                Linking.openURL(
+                openUrl(
                   whatsappUrl(phone, `היי${entry.customer_name ? ` ${entry.customer_name.split(' ')[0]}` : ''}, כאן ${businessName}. לגבי רשימת ההמתנה ל${formatDayLong(entry.day)} – `),
                 )
               }
