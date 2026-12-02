@@ -70,7 +70,13 @@ export function AppointmentCard({
             {appt.notes ? `${showCustomer ? ' · ' : ''}${appt.notes}` : ''}
           </Txt>
         </View>
-        {appt.status !== 'booked' ? (
+        {appt.status === 'cancelled' && (appt as { late_cancel?: boolean }).late_cancel ? (
+          <View style={[styles.badge, { backgroundColor: colors.dangerSoft }]} accessibilityLabel="ביטול מאוחר, יש לגבות 50%">
+            <Txt variant="tiny" bold color={colors.danger}>
+              ביטול מאוחר · 50%
+            </Txt>
+          </View>
+        ) : appt.status !== 'booked' ? (
           <StatusBadge status={appt.status} />
         ) : appt.confirmed_at ? (
           <View style={[styles.badge, { backgroundColor: colors.successSoft }]} accessibilityLabel="הלקוחה אישרה הגעה">
