@@ -56,7 +56,7 @@
     "android": {
       "package": "com.hilabrows.app",
       "adaptiveIcon": {
-        "backgroundColor": "#F5F3EF",
+        "backgroundColor": "#F2D2D2",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -89,9 +89,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F5F3EF",
+          "backgroundColor": "#F2D2D2",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 160
+          "imageWidth": 200
         }
       ],
       "expo-font",

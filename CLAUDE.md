@@ -73,6 +73,8 @@ Then replace the contents of `gh-pages` with `dist/` (for example through a `git
 
 ## UI conventions
 
+- Brand: Hila's own logo (HS monogram, `assets/brand/`, original in `hila-logo-original.jpg`) via `src/components/hila-logo.tsx` (tintable PNG: blush-white on the dark hero, brand brown `#684334` on light). App icon / splash are built from it (pink `#F2D2D2`).
+
 - The hero background on home and sign-in is `src/components/brow-scene.tsx`: a live SVG brow (hairs generated once from a seeded RNG) in depth layers, driven by `useTilt` (accelerometer on phones, mouse on the web).
 
 - Use the components in `src/components/ui.tsx` (`Txt`, `Button`, `Card`, `Screen`, `PressableScale`, `Chip`, `Skeleton`…). Colors, spacing and fonts come from `src/theme.ts`; the shipped palette is `porcelain`. Keep text at a contrast of at least 4.5:1, which the accessibility statement promises.

@@ -20,7 +20,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { MyAppointmentCard } from '@/components/my-appointment-card';
 import { Appear, Button, Card, EmptyState, IconButton, PressableScale, Row, Txt } from '@/components/ui';
 import { ServiceQuiz } from '@/components/service-quiz';
-import { BrowMark } from '@/components/brow-mark';
+import { HilaLogo, LOGO_ON_DARK } from '@/components/hila-logo';
 import { BrowScene } from '@/components/brow-scene';
 import { useAuth } from '@/context/auth';
 import { useMyAppointments } from '@/hooks/use-my-appointments';
@@ -114,9 +114,11 @@ export function BusinessHome({ slug }: { slug: string }) {
           {business.address?.split(',').pop()?.trim() || 'סטודיו'}
         </Txt>
       </Animated.View>
-      <BrowMark width={wide ? 170 : 120} color="#FFFFFF" style={{ marginVertical: spacing.lg }} />
+      <Animated.View entering={FadeIn.duration(motion.slow).easing(Easing.bezier(...motion.curve))} style={{ marginVertical: spacing.lg }}>
+        <HilaLogo width={wide ? 300 : 230} color={LOGO_ON_DARK} />
+      </Animated.View>
       <Animated.View entering={FadeInDown.delay(80).duration(motion.slow).easing(Easing.bezier(...motion.curve))}>
-        <Txt variant="display" center color="#FFFFFF" style={wide && { fontSize: 64, lineHeight: 70 }}>
+        <Txt variant="h2" weight="light" center color="#FFFFFF">
           {business.name}
         </Txt>
       </Animated.View>

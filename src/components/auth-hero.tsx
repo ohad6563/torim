@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, FadeInDown } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeInDown } from 'react-native-reanimated';
 
-import { BrowMark } from '@/components/brow-mark';
+import { HilaLogo, LOGO_ON_DARK } from '@/components/hila-logo';
 import { Txt } from '@/components/ui';
 import { motion, spacing } from '@/theme';
 
@@ -11,9 +11,15 @@ export const STUDIO_NAME = process.env.EXPO_PUBLIC_STUDIO_NAME || 'הגבות ש
 export function AuthHero({ subtitle, compact, onDark }: { subtitle: string; compact?: boolean; onDark?: boolean }) {
   return (
     <View style={[styles.hero, compact && styles.compact]}>
-      <BrowMark width={compact ? 84 : 116} color={onDark ? '#FFFFFF' : undefined} />
+      {onDark ? (
+        <Animated.View entering={FadeIn.duration(motion.slow).easing(Easing.bezier(...motion.curve))}>
+          <HilaLogo width={240} color={LOGO_ON_DARK} />
+        </Animated.View>
+      ) : (
+        <HilaLogo variant="mark" width={compact ? 96 : 130} />
+      )}
       <Animated.View entering={FadeInDown.delay(120).duration(motion.slow).easing(Easing.bezier(...motion.curve))}>
-        <Txt variant={compact ? 'h1' : 'display'} weight="light" center color={onDark ? '#FFFFFF' : undefined}>
+        <Txt variant={compact || onDark ? 'h2' : 'display'} weight="light" center color={onDark ? '#FFFFFF' : undefined}>
           {STUDIO_NAME}
         </Txt>
       </Animated.View>

@@ -77,7 +77,7 @@ export function BrowScene({
       </Animated.View>
 
       <Animated.View style={[StyleSheet.absoluteFill, stage]}>
-        <View style={[styles.browBox, { opacity: 0.55 }]}>
+        <View style={[styles.browBox, { opacity: 0.35 }]}>
           <Animated.View style={[StyleSheet.absoluteFill, guidesStyle]}>
             <Guides drawn={drawn} />
           </Animated.View>
