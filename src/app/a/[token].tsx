@@ -205,7 +205,6 @@ export default function MyAppointment() {
             tz={tz}
             selected={slot}
             onSelect={setSlot}
-            autoSelect={false}
             emptyText={sameDayOnly ? 'אין שעה פנויה אחרת היום.' : 'אין שעות פנויות ביום הזה.'}
           />
           <Button title={slot ? `העברה לשעה ${timeOf(slot, tz)}` : 'בחרו שעה'} disabled={!slot} onPress={move} loading={busy} />

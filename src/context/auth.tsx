@@ -81,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (active && currentUserRef.current === (data.session?.user.id ?? null)) setLoading(false);
       })
       .catch(() => {
-        if (active) setLoading(false);
+        if (active && loadedUserRef.current === undefined) setLoading(false);
       });
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {

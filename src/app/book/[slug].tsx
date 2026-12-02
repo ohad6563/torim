@@ -61,7 +61,7 @@ const STEP_TITLES: Record<Step, string> = {
 
 /** Customer booking flow: service → date & time → details → confirmation. No account needed. */
 function BookFlow() {
-  const { profile, isAdmin, loading: authLoading } = useAuth();
+  const { profile, isAdmin, loading: authLoading, accountError } = useAuth();
   const params = useLocalSearchParams<{ slug: string; service?: string; day?: string }>();
   const herePath = currentPath(usePathname(), params, useSegments());
   const { data, loading, error: loadError, retry } = usePublicBusiness(params.slug);
@@ -81,6 +81,12 @@ function BookFlow() {
   const [slot, setSlot] = useState<string | null>(null);
   // Name pre-filled from the profile (editable); the phone comes from the profile.
   const [name, setName] = useState(profile?.full_name ?? '');
+  // The profile may still be loading on the first render: fill the name once it arrives.
+  const [seededFrom, setSeededFrom] = useState(profile);
+  if (profile !== seededFrom) {
+    setSeededFrom(profile);
+    if (!name && profile?.full_name) setName(profile.full_name);
+  }
   const phone = profile?.phone ?? '';
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
@@ -118,7 +124,7 @@ function BookFlow() {
   const waitEntry = waitlist.entries.find((w) => w.day === day && w.service_id === serviceId);
 
   // Booking needs a name, a phone and accepted terms; finish the profile first, then come back here.
-  if (!authLoading && !isAdmin && (!profile?.full_name || !profile?.phone || !profile?.terms_accepted_at)) {
+  if (!authLoading && !isAdmin && !(accountError && !profile) && (!profile?.full_name || !profile?.phone || !profile?.terms_accepted_at)) {
     return <Redirect href={{ pathname: '/complete-profile', params: { next: herePath } } as Href} />;
   }
   if (loading) return <Loading />;
