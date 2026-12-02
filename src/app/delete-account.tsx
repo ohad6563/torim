@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Appear, Button, Card, Screen, Txt } from '@/components/ui';
 import { formatPhone } from '@/lib/dates';
+import { useStudioDetails } from '@/hooks/use-studio-details';
 import { STUDIO } from '@/lib/studio';
 import { whatsappUrl, openUrl } from '@/lib/links';
 import { spacing } from '@/theme';
@@ -12,6 +13,7 @@ import { spacing } from '@/theme';
  * Google Play requires this as a web link (/delete-account) in the Data safety form.
  */
 export default function DeleteAccountInfo() {
+  const { phone } = useStudioDetails();
   return (
     <Screen>
       <Appear>
@@ -31,19 +33,19 @@ export default function DeleteAccountInfo() {
         </Card>
       </Appear>
 
-      {STUDIO.phone || STUDIO.email ? (
+      {phone || STUDIO.email ? (
         <Appear index={2}>
           <Card>
             <Txt variant="h3">בפנייה לסטודיו</Txt>
             <Txt muted>אפשר גם לבקש מאיתנו למחוק את החשבון. נטפל בבקשה תוך 30 יום.</Txt>
             <View style={{ gap: spacing.sm }}>
-              {STUDIO.phone ? (
+              {phone ? (
                 <Button
                   small
                   variant="secondary"
                   icon="logo-whatsapp"
-                  title={`וואטסאפ · ${formatPhone(STUDIO.phone)}`}
-                  onPress={() => openUrl(whatsappUrl(STUDIO.phone, 'אבקש למחוק את החשבון שלי באפליקציה'))}
+                  title={`וואטסאפ · ${formatPhone(phone)}`}
+                  onPress={() => openUrl(whatsappUrl(phone, 'אבקש למחוק את החשבון שלי באפליקציה'))}
                 />
               ) : null}
               {STUDIO.email ? (

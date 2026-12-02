@@ -1,13 +1,14 @@
 import { LegalPage, type LegalSection } from '@/components/legal-page';
-import { formatPhone } from '@/lib/dates';
-import { contactLine, LEGAL_UPDATED, STUDIO } from '@/lib/studio';
+import { useStudioDetails } from '@/hooks/use-studio-details';
+import { LEGAL_UPDATED, STUDIO } from '@/lib/studio';
 
 /**
  * Accessibility statement (הצהרת נגישות), as required by the Israeli Equal Rights
  * for Persons with Disabilities regulations (תקנה 35). Public, served on the web at /accessibility.
  */
 export default function Accessibility() {
-  const contact = STUDIO.accessibilityContact || contactLine(formatPhone);
+  const details = useStudioDetails();
+  const contact = STUDIO.accessibilityContact || details.contact;
   const sections: LegalSection[] = [
     {
       title: 'המחויבות שלנו',

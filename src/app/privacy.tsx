@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { Appear, Screen, Txt } from '@/components/ui';
-import { formatPhone } from '@/lib/dates';
+import { useStudioDetails } from '@/hooks/use-studio-details';
 import { PROCESSORS, STUDIO } from '@/lib/studio';
 import { spacing } from '@/theme';
 
@@ -11,20 +11,13 @@ import { spacing } from '@/theme';
  * so the same address goes into App Store Connect and Google Play.
  */
 export default function Privacy() {
-  const controller = [
-    `\u2066${STUDIO.legalName || STUDIO.name}\u2069`,
-    STUDIO.businessId && `ע.מ./ח.פ. ${STUDIO.businessId}`,
-    STUDIO.address,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const contact = [STUDIO.email, STUDIO.phone && formatPhone(STUDIO.phone)].filter(Boolean).join(' · ');
+  const { operator: controller, contact } = useStudioDetails();
 
   const sections: { title: string; body: string }[] = [
     {
       title: 'מי אחראי על המידע',
       body:
-        `האפליקציה ״\u2066${STUDIO.name}\u2069״ מופעלת על ידי ${controller}, שהוא בעל השליטה במאגר המידע. ` +
+        `האפליקציה ״\u2066${STUDIO.name}\u2069״ מופעלת על ידי \u2066${controller}\u2069, שהיא בעלת השליטה במאגר המידע. ` +
         (contact ? `לפניות בנושא פרטיות: ${contact}.` : 'לפניות בנושא פרטיות ניתן לפנות לסטודיו בפרטי הקשר שבאפליקציה.'),
     },
     {

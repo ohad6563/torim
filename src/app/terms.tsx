@@ -1,18 +1,18 @@
 import { LegalPage, type LegalSection } from '@/components/legal-page';
-import { formatPhone } from '@/lib/dates';
-import { contactLine, operatorLine, STUDIO } from '@/lib/studio';
+import { useStudioDetails } from '@/hooks/use-studio-details';
+import { STUDIO } from '@/lib/studio';
 
 /**
  * Terms of use. Public (no sign-in) and served on the web at /terms.
  * The cancellation window and no-show policy come from EXPO_PUBLIC_STUDIO_* (src/lib/studio.ts).
  */
 export default function Terms() {
-  const contact = contactLine(formatPhone);
+  const { operator, contact } = useStudioDetails();
   const sections: LegalSection[] = [
     {
       title: 'מי אנחנו',
       body:
-        `האפליקציה ״\u2066${STUDIO.name}\u2069״ מופעלת על ידי \u2066${operatorLine()}\u2069 (״הסטודיו״). ` +
+        `האפליקציה ״\u2066${STUDIO.name}\u2069״ מופעלת על ידי \u2066${operator}\u2069 (״הסטודיו״). ` +
         'השימוש באפליקציה מהווה הסכמה לתנאים אלה ולמדיניות הפרטיות. התנאים מנוסחים בלשון נקבה מטעמי נוחות ומתייחסים לכל המגדרים.',
     },
     {
