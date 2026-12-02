@@ -27,7 +27,7 @@ export function AuthHero({ subtitle, compact, onDark }: { subtitle: string; comp
         </Animated.View>
       )}
       <Animated.View entering={FadeInDown.delay(200).duration(motion.slow).easing(Easing.bezier(...motion.curve))}>
-        <Txt muted={!onDark} center color={onDark ? 'rgba(255,255,255,0.78)' : undefined}>
+        <Txt variant={onDark ? 'h2' : 'body'} weight={onDark ? 'light' : undefined} muted={!onDark} center color={onDark ? '#FFFFFF' : undefined}>
           {subtitle}
         </Txt>
       </Animated.View>

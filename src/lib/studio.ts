@@ -13,6 +13,8 @@ export const STUDIO = {
   /** Email for privacy requests. */
   email: process.env.EXPO_PUBLIC_STUDIO_EMAIL || '',
   phone: process.env.EXPO_PUBLIC_STUDIO_PHONE || '',
+  /** Instagram username, without @ (shown as a button on home and support). */
+  instagram: (process.env.EXPO_PUBLIC_STUDIO_INSTAGRAM || '').replace(/^@/, ''),
   /** Free cancellation up to this many hours before the appointment (terms of use). */
   cancelHours: Number(process.env.EXPO_PUBLIC_STUDIO_CANCEL_HOURS) || 24,
   /** Optional extra no-show / late-cancellation policy, in the studio's own words. */
@@ -20,6 +22,10 @@ export const STUDIO = {
   /** Accessibility coordinator (רכז/ת נגישות); defaults to the studio contact details. */
   accessibilityContact: process.env.EXPO_PUBLIC_STUDIO_ACCESSIBILITY_CONTACT || '',
 };
+
+/** What the studio stands for, shown on home when the studio hasn't written its own description. */
+export const STUDIO_PROMISE =
+  'כל גבה מתחילה במיפוי לפי מבנה הפנים שלך, כדי שהתוצאה תהיה טבעית, מדויקת ושלך.';
 
 /** One line with the operator's legal identity, for the legal pages. */
 export function operatorLine() {

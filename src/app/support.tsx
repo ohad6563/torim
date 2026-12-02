@@ -43,13 +43,23 @@ export default function Support() {
           { label: 'מחיקת חשבון', href: '/delete-account' },
         ]}
       />
-      {STUDIO.phone ? (
+      {STUDIO.phone || STUDIO.instagram ? (
         <View style={{ padding: spacing.lg, gap: spacing.sm }}>
-          <Button
-            title="וואטסאפ לסטודיו"
-            icon="logo-whatsapp"
-            onPress={() => Linking.openURL(whatsappUrl(STUDIO.phone, `היי, אשמח לעזרה עם האפליקציה של ${STUDIO.name}`))}
-          />
+          {STUDIO.phone ? (
+            <Button
+              title="וואטסאפ לסטודיו"
+              icon="logo-whatsapp"
+              onPress={() => Linking.openURL(whatsappUrl(STUDIO.phone, `היי, אשמח לעזרה עם האפליקציה של ${STUDIO.name}`))}
+            />
+          ) : null}
+          {STUDIO.instagram ? (
+            <Button
+              title="אינסטגרם"
+              icon="logo-instagram"
+              variant="secondary"
+              onPress={() => Linking.openURL(`https://instagram.com/${STUDIO.instagram}`)}
+            />
+          ) : null}
         </View>
       ) : null}
     </View>

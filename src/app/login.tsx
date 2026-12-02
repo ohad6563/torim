@@ -59,11 +59,11 @@ export default function Login() {
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <View style={styles.column}>
-            <AuthHero subtitle="ברוכים הבאים לסטודיו" onDark />
+            <AuthHero subtitle="גבות שמתאימות רק לך" onDark />
             {/* One quiet line instead of a list of icon "perks" (a template look). */}
             <Animated.View entering={FadeIn.delay(280).duration(motion.slow)}>
               <Txt variant="small" center color="rgba(255,255,255,0.62)" style={styles.tagline}>
-                קביעת תור בכמה שניות · תזכורת לפני כל תור
+                עיצוב וצביעת גבות בהתאמה אישית למבנה הפנים, בסטודיו של הילה שפירו. בלי תבניות ובלי הגזמות, רק תוצאה טבעית שמחמיאה לך.
               </Txt>
             </Animated.View>
             <ErrorBox message={error} />
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingVertical: spacing.lg, justifyContent: 'center' },
   column: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', gap: spacing.lg },
-  tagline: { letterSpacing: 0.3 },
+  tagline: { maxWidth: 320, alignSelf: 'center', lineHeight: 22 },
   footer: {
     width: '100%',
     maxWidth: MAX_WIDTH,

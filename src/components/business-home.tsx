@@ -19,7 +19,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { MyAppointmentCard } from '@/components/my-appointment-card';
 import { Appear, Button, Card, EmptyState, IconButton, PressableScale, Row, Txt } from '@/components/ui';
-import { ServiceQuiz } from '@/components/service-quiz';
+import { STUDIO, STUDIO_PROMISE } from '@/lib/studio';
 import { HilaLogo, LOGO_ON_DARK } from '@/components/hila-logo';
 import { BrowScene } from '@/components/brow-scene';
 import { useAuth } from '@/context/auth';
@@ -109,21 +109,16 @@ export function BusinessHome({ slug }: { slug: string }) {
             היי {firstName}
           </Txt>
         ) : null}
-        <Txt label variant="tiny" center color="rgba(255,255,255,0.7)">
-          {business.category ? `${business.category} · ` : ''}
-          {business.address?.split(',').pop()?.trim() || 'סטודיו'}
-        </Txt>
       </Animated.View>
       <Animated.View entering={FadeIn.duration(motion.slow).easing(Easing.bezier(...motion.curve))} style={{ marginVertical: spacing.lg }}>
         <HilaLogo width={wide ? 300 : 230} color={LOGO_ON_DARK} />
       </Animated.View>
-      {business.description ? (
-        <Animated.View entering={FadeInDown.delay(160).duration(motion.slow).easing(Easing.bezier(...motion.curve))}>
-          <Txt center color="rgba(255,255,255,0.78)" style={styles.tagline}>
-            {business.description}
-          </Txt>
-        </Animated.View>
-      ) : null}
+      {/* The studio's own words (פרטי העסק → תיאור), or a personal default. */}
+      <Animated.View entering={FadeInDown.delay(160).duration(motion.slow).easing(Easing.bezier(...motion.curve))}>
+        <Txt center color="rgba(255,255,255,0.8)" style={styles.tagline}>
+          {business.description || STUDIO_PROMISE}
+        </Txt>
+      </Animated.View>
       <Animated.View entering={FadeInDown.delay(240).duration(motion.slow).easing(Easing.bezier(...motion.curve))} style={styles.heroCta}>
         <Button title="קביעת תור" icon="calendar-outline" variant="inverse" onPress={() => book()} />
         <Row gap={spacing.md} style={{ justifyContent: 'center' }}>
@@ -136,6 +131,14 @@ export function BusinessHome({ slug }: { slug: string }) {
               icon="logo-whatsapp"
               label="וואטסאפ"
               onPress={() => Linking.openURL(whatsappUrl(business.phone!, `היי, אשמח לפרטים לגבי תור ב${business.name}`))}
+            />
+          ) : null}
+          {STUDIO.instagram ? (
+            <IconButton
+              filled
+              icon="logo-instagram"
+              label="אינסטגרם"
+              onPress={() => Linking.openURL(`https://instagram.com/${STUDIO.instagram}`)}
             />
           ) : null}
           {business.address ? (
@@ -226,10 +229,6 @@ export function BusinessHome({ slug }: { slug: string }) {
           {services.length === 0 ? <Txt muted>בקרוב יתווספו טיפולים לקביעה אונליין.</Txt> : null}
         </View>
       </View>
-
-      <Appear index={2}>
-        <ServiceQuiz services={services} onBook={book} />
-      </Appear>
 
       <Appear index={3}>
         <Txt label variant="tiny" style={styles.sectionLabel}>
